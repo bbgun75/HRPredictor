@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HR Scout</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Source+Code+Pro:wght@400;600&family=Source+Sans+3:wght@300;400;600&display=swap');
+:root {
+  --bg:#0d0d0f; --surface:#141417; --card:#1a1a1e; --border:#252529;
+  --accent:#e8a020; --red:#e84040; --green:#30c060; --text:#f0f0f4; --muted:#606068;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Source Sans 3',sans-serif; min-height:100vh; }
+header { background:var(--surface); border-bottom:1px solid var(--border); padding:1.2rem 2rem; display:flex; align-items:center; justify-content:space-between; }
+.brand { font-family:'Oswald',sans-serif; font-size:1.8rem; color:var(--accent); letter-spacing:.05em; }
+.brand span { color:var(--text); }
+.brand-sub { font-family:'Source Code Pro',monospace; font-size:.65rem; color:var(--muted); letter-spacing:.12em; }
+.status-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); display:inline-block; margin-right:.4rem; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+.hstats { display:flex; gap:2rem; }
+.hstat-val { font-family:'Oswald',sans-serif; font-size:1.3rem; color:var(--accent); text-align:right; }
+.hstat-lbl { font-family:'Source Code Pro',monospace; font-size:.6rem; color:var(--muted); }
+.layout { display:grid; grid-template-columns:1fr 360px; min-height:calc(100vh - 68px); }
+.left { padding:2rem; border-right:1px solid var(--border); }
+.right { padding:2rem 1.5rem; display:flex; flex-direction:column; gap:1.5rem; }
+.lbl { font-family:'Source Code Pro',monospace; font-size:.6rem; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-bottom:.8rem; }
+.builder { background:var(--card); border:1px solid var(--border); padding:1.5rem; margin-bottom:1.5rem; }
+.vs-row { display:grid; grid-template-columns:1fr 50px 1fr; gap:1rem; align-items:start; margin-bottom:1.2rem; }
+.vs { font-family:'Oswald',sans-serif; font-size:1.4rem; color:var(--muted); text-align:center; padding-top:1.8rem; }
+.search-group label { display:block; font-family:'Source Code Pro',monospace; font-size:.58rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:.35rem; }
+.search-wrap { position:relative; }
+.search-wrap input { width:100%; background:var(--surface); border:1px solid var(--border); color:var(--text); font-family:'Source Code Pro',monospace; font-size:.82rem; padding:.55rem .8rem; outline:none; transition:border-color .2s; }
+.search-wrap input:focus { border-color:var(--accent); }
+.search-wrap input::placeholder { color:var(--muted); }
+.search-btn { position:absolute; right:0; top:0; bottom:0; background:var(--accent); border:none; color:#000; font-family:'Oswald',sans-serif; font-size:.75rem; font-weight:600; padding:0 .8rem; cursor:pointer; }
+.search-btn:hover { opacity:.85; }
+.player-card { margin-top:.5rem; background:var(--surface); border:1px solid var(--border); padding:.7rem .9rem; display:none; }
+.player-card.loaded { display:block; border-color:var(--green); }
+.player-card.error  { display:block; border-color:var(--red); }
+.pc-name   { font-family:'Oswald',sans-serif; font-size:1rem; color:var(--text); }
+.pc-stats  { font-family:'Source Code Pro',monospace; font-size:.62rem; color:var(--muted); margin-top:.3rem; line-height:1.6; }
+.pc-source { font-family:'Source Code Pro',monospace; font-size:.55rem; color:var(--green); margin-top:.3rem; }
+.pc-error  { font-family:'Source Code Pro',monospace; font-size:.65rem; color:var(--red); }
+.ctx-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; }
+.sel-grp label { display:block; font-family:'Source Code Pro',monospace; font-size:.58rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:.35rem; }
+select { width:100%; background:var(--surface); border:1px solid var(--border); color:var(--text); font-family:'Source Code Pro',monospace; font-size:.78rem; padding:.5rem .7rem; outline:none; appearance:none; -webkit-appearance:none; cursor:pointer; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='%23606068'%3E%3Cpath d='M0 0l5 6 5-6z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right .8rem center; padding-right:2rem; }
+select:focus { border-color:var(--accent); }
+.predict-btn { width:100%; margin-top:1rem; background:var(--accent); color:#000; font-family:'Oswald',sans-serif; font-size:1rem; font-weight:600; letter-spacing:.08em; padding:.7rem; border:none; cursor:pointer; transition:opacity .2s; }
+.predict-btn:hover { opacity:.85; }
+.predict-btn:disabled { opacity:.4; cursor:not-allowed; }
+.result { background:var(--card); border:1px solid var(--border); padding:1.5rem; margin-bottom:1.5rem; position:relative; overflow:hidden; display:none; }
+.result.visible { display:block; }
+.result::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--border); transition:background .4s; }
+.result.low::before { background:var(--green); }
+.result.medium::before { background:var(--accent); }
+.result.high::before { background:var(--red); }
+.result-matchup { font-family:'Oswald',sans-serif; font-size:1rem; color:var(--muted); margin-bottom:.8rem; }
+.result-matchup strong { color:var(--text); }
+.result-main { display:flex; align-items:flex-end; gap:1.2rem; margin-bottom:.8rem; }
+.result-prob { font-family:'Oswald',sans-serif; font-size:4rem; font-weight:700; line-height:1; transition:color .4s; }
+.result-prob.low { color:var(--green); } .result-prob.medium { color:var(--accent); } .result-prob.high { color:var(--red); }
+.result-lbl { font-family:'Source Code Pro',monospace; font-size:.65rem; color:var(--muted); padding-bottom:.5rem; }
+.gauge { height:7px; background:var(--border); margin-bottom:1rem; }
+.gauge-fill { height:100%; transition:width .5s cubic-bezier(.22,1,.36,1),background .4s; }
+.gauge-fill.low { background:var(--green); } .gauge-fill.medium { background:var(--accent); } .gauge-fill.high { background:var(--red); }
+.factors { display:flex; flex-wrap:wrap; gap:.35rem; margin-bottom:.6rem; }
+.pill { font-family:'Source Code Pro',monospace; font-size:.6rem; padding:.2rem .55rem; border:1px solid var(--border); color:var(--muted); }
+.pill.pos { border-color:var(--green); color:var(--green); }
+.data-source { font-family:'Source Code Pro',monospace; font-size:.55rem; color:var(--muted); }
+.data-source span { color:var(--green); }
+.spinner { display:none; width:20px; height:20px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; margin:1rem auto; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.panel { background:var(--card); border:1px solid var(--border); padding:1.2rem; }
+.info-row { display:flex; justify-content:space-between; padding:.4rem 0; border-bottom:1px solid var(--border); }
+.info-row:last-child { border-bottom:none; }
+.info-key { color:var(--muted); font-family:'Source Code Pro',monospace; font-size:.65rem; }
+.info-val { color:var(--text); font-weight:600; font-size:.78rem; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">HR<span>.</span>SCOUT</div>
+    <div class="brand-sub"><span class="status-dot" id="statusDot"></span><span id="statusText">Connecting...</span></div>
+  </div>
+  <div class="hstats">
+    <div><div class="hstat-val" id="metricAuc">—</div><div class="hstat-lbl">Model AUC</div></div>
+    <div><div class="hstat-val" id="metricRows">—</div><div class="hstat-lbl">Training PAs</div></div>
+    <div><div class="hstat-val">ML.NET</div><div class="hstat-lbl">Engine</div></div>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="left">
+    <div class="lbl">Search Any MLB Player — No Hardcoded Lists</div>
+    <div class="builder">
+      <div class="vs-row">
+        <div class="search-group">
+          <label>Batter</label>
+          <div class="search-wrap">
+            <input type="text" id="batterInput" placeholder="e.g. Aaron Judge"
+                   onkeydown="if(event.key==='Enter')lookupPlayer('batter')">
+            <button class="search-btn" onclick="lookupPlayer('batter')">FIND</button>
+          </div>
+          <div class="player-card" id="batterCard">
+            <div class="pc-name"   id="batterName"></div>
+            <div class="pc-stats"  id="batterStats"></div>
+            <div class="pc-source" id="batterSource"></div>
+            <div class="pc-error"  id="batterError"></div>
+          </div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="search-group">
+          <label>Pitcher</label>
+          <div class="search-wrap">
+            <input type="text" id="pitcherInput" placeholder="e.g. Jake Irvin"
+                   onkeydown="if(event.key==='Enter')lookupPlayer('pitcher')">
+            <button class="search-btn" onclick="lookupPlayer('pitcher')">FIND</button>
+          </div>
+          <div class="player-card" id="pitcherCard">
+            <div class="pc-name"   id="pitcherName"></div>
+            <div class="pc-stats"  id="pitcherStats"></div>
+            <div class="pc-source" id="pitcherSource"></div>
+            <div class="pc-error"  id="pitcherError"></div>
+          </div>
+        </div>
+      </div>
+      <div class="ctx-row">
+        <div class="sel-grp"><label>Ballpark</label><select id="parkSel"></select></div>
+        <div class="sel-grp"><label>Count</label><select id="countSel"></select></div>
+        <div class="sel-grp">
+          <label>Temperature</label>
+          <select id="tempSel">
+            <option value="72">72°F (neutral)</option>
+            <option value="90">90°F (hot)</option>
+            <option value="82">82°F (warm)</option>
+            <option value="62">62°F (cool)</option>
+            <option value="50">50°F (cold)</option>
+          </select>
+        </div>
+      </div>
+      <button class="predict-btn" id="predictBtn" onclick="predict()" disabled>⚾ PREDICT HOME RUN PROBABILITY</button>
+    </div>
+
+    <div class="spinner" id="spinner"></div>
+
+    <div class="result" id="resultCard">
+      <div class="result-matchup" id="rMatchup"></div>
+      <div class="result-main">
+        <div class="result-prob" id="rProb"></div>
+        <div class="result-lbl">HR Probability<br>per Plate Appearance</div>
+      </div>
+      <div class="gauge"><div class="gauge-fill" id="rGauge"></div></div>
+      <div class="factors" id="rFactors"></div>
+      <div class="data-source" id="rDataSource"></div>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="panel">
+      <div class="lbl">Model Status</div>
+      <div class="info-row"><span class="info-key">Status</span><span class="info-val" id="modelStatus">—</span></div>
+      <div class="info-row"><span class="info-key">Data Source</span><span class="info-val" id="modelSource" style="font-size:.65rem">—</span></div>
+      <div class="info-row"><span class="info-key">Training PAs</span><span class="info-val" id="modelRows">—</span></div>
+      <div class="info-row"><span class="info-key">AUC Score</span><span class="info-val" id="modelAucDetail">—</span></div>
+    </div>
+    <div class="panel">
+      <div class="lbl">How to Use</div>
+      <div style="font-size:.78rem;color:var(--muted);line-height:1.9">
+        <div>1. Type any MLB player name → click <strong style="color:var(--text)">FIND</strong></div>
+        <div>2. Real stats load live from MLB API</div>
+        <div>3. Set park, count, temperature</div>
+        <div>4. Click Predict</div>
+        <div style="margin-top:.6rem;font-size:.65rem">Any active or retired MLB player works.</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="lbl">Risk Legend</div>
+      <div style="font-size:.76rem;color:var(--muted);line-height:1.9">
+        <div><span style="color:var(--green)">■</span> <strong style="color:var(--text)">&lt;5%</strong> — Pitcher's matchup</div>
+        <div><span style="color:var(--accent)">■</span> <strong style="color:var(--text)">5–15%</strong> — Elevated HR risk</div>
+        <div><span style="color:var(--red)">■</span> <strong style="color:var(--text)">&gt;15%</strong> — High HR danger</div>
+        <div style="margin-top:.4rem;font-size:.65rem">MLB avg HR/PA ≈ 3.5%</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "http://localhost:5000/api/predict";
+let batterData = null, pitcherData = null;
+
+async function init() {
+  try {
+    const [pr, cr, mr] = await Promise.all([
+      fetch(`${API}/parks`), fetch(`${API}/counts`), fetch(`${API}/metrics`)
+    ]);
+    const parks = await pr.json(), counts = await cr.json(), metrics = await mr.json();
+
+    document.getElementById("parkSel").innerHTML =
+      parks.map(p => `<option value="${p.name}">${p.name} (×${p.factor.toFixed(2)})</option>`).join("");
+    document.getElementById("countSel").innerHTML =
+      counts.map(c => `<option value="${c}">${c}</option>`).join("");
+
+    updateMetrics(metrics);
+    document.getElementById("statusText").textContent = "API connected · Model ready";
+    document.getElementById("statusDot").style.background = "var(--green)";
+  } catch(e) {
+    document.getElementById("statusText").textContent = "⚠ API offline — run dotnet run";
+    document.getElementById("statusDot").style.background = "var(--red)";
+  }
+}
+
+function updateMetrics(m) {
+  document.getElementById("metricAuc").textContent     = m.auc?.toFixed(3) ?? "—";
+  document.getElementById("metricRows").textContent    = m.trainingRows?.toLocaleString() ?? "—";
+  document.getElementById("modelStatus").textContent   = m.status ?? "—";
+  document.getElementById("modelSource").textContent   = m.dataSource ?? "—";
+  document.getElementById("modelRows").textContent     = m.trainingRows?.toLocaleString() ?? "—";
+  document.getElementById("modelAucDetail").textContent = m.auc?.toFixed(3) ?? "—";
+}
+
+async function lookupPlayer(type) {
+  const input    = document.getElementById(`${type}Input`);
+  const card     = document.getElementById(`${type}Card`);
+  const nameEl   = document.getElementById(`${type}Name`);
+  const statsEl  = document.getElementById(`${type}Stats`);
+  const sourceEl = document.getElementById(`${type}Source`);
+  const errorEl  = document.getElementById(`${type}Error`);
+
+  const q = input.value.trim();
+  if (!q) return;
+
+  card.className = "player-card";
+  nameEl.textContent = "Searching MLB API...";
+  statsEl.textContent = sourceEl.textContent = errorEl.textContent = "";
+  card.style.display = "block";
+
+  try {
+    const res  = await fetch(`${API}/search?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+
+    if (!res.ok) {
+      card.className = "player-card error";
+      nameEl.textContent = "";
+      errorEl.textContent = data.error ?? "Player not found";
+      if (type==="batter") batterData=null; else pitcherData=null;
+      updateBtn(); return;
+    }
+
+    const lines = [];
+    if (data.careerHr > 0)                lines.push(`${data.careerHr} career HR`);
+    if (data.careerAvg !== "0.000")        lines.push(`.${(parseFloat(data.careerAvg)*1000).toFixed(0)} AVG`);
+    if (data.careerOps !== "0.000")        lines.push(`${data.careerOps} OPS`);
+    if (data.careerEra)                    lines.push(`${data.careerEra} ERA`);
+    if (data.careerHrPer9)                 lines.push(`${data.careerHrPer9} HR/9`);
+    if (data.avgExitVelo)                  lines.push(`${data.avgExitVelo.toFixed(1)} mph exit velo`);
+    if (data.avgLaunchAngle)               lines.push(`${data.avgLaunchAngle.toFixed(1)}° launch angle`);
+    if (data.fbVelo)                       lines.push(`${data.fbVelo.toFixed(1)} mph fastball`);
+    if (data.spinRate)                     lines.push(`${Math.round(data.spinRate)} RPM spin`);
+
+    card.className       = "player-card loaded";
+    nameEl.textContent   = `${data.name}  ·  ${data.position}  ·  ${type==="pitcher" ? data.throwHand+"HP" : data.batHand+"HB"}`;
+    statsEl.textContent  = lines.join("   ·   ") || "Limited stats available";
+    sourceEl.textContent = "✓ " + data.dataSource;
+    errorEl.textContent  = "";
+
+    if (type==="batter") batterData=data; else pitcherData=data;
+    updateBtn();
+  } catch(e) {
+    card.className = "player-card error";
+    nameEl.textContent = "";
+    errorEl.textContent = "API error";
+    updateBtn();
+  }
+}
+
+function updateBtn() {
+  document.getElementById("predictBtn").disabled = !(batterData && pitcherData);
+}
+
+async function predict() {
+  if (!batterData || !pitcherData) return;
+  document.getElementById("spinner").style.display = "block";
+  document.getElementById("resultCard").className  = "result";
+  document.getElementById("predictBtn").disabled   = true;
+
+  try {
+    const res = await fetch(API, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        batter:      batterData.name,
+        pitcher:     pitcherData.name,
+        park:        document.getElementById("parkSel").value,
+        count:       document.getElementById("countSel").value,
+        temperature: parseFloat(document.getElementById("tempSel").value),
+        inning:      6
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) { alert(data.error ?? "Prediction failed"); return; }
+    showResult(data);
+    fetch(`${API}/metrics`).then(r=>r.json()).then(updateMetrics);
+  } catch(e) {
+    alert("API error: " + e.message);
+  } finally {
+    document.getElementById("spinner").style.display = "none";
+    document.getElementById("predictBtn").disabled   = false;
+  }
+}
+
+function showResult(d) {
+  const prob = d.hrProbabilityPct, cls = d.riskLevel.toLowerCase();
+  document.getElementById("rMatchup").innerHTML = `<strong>${d.batter}</strong> vs <strong>${d.pitcher}</strong>`;
+  document.getElementById("rProb").textContent  = prob.toFixed(1)+"%";
+  document.getElementById("rProb").className    = `result-prob ${cls}`;
+  document.getElementById("rGauge").style.width = Math.min(prob*2,100)+"%";
+  document.getElementById("rGauge").className   = `gauge-fill ${cls}`;
+  document.getElementById("resultCard").className = `result visible ${cls}`;
+  document.getElementById("rFactors").innerHTML = d.keyFactors.map(f=>`<span class="pill pos">${f}</span>`).join("");
+  document.getElementById("rDataSource").innerHTML =
+    `<span>Batter:</span> ${d.batterDataSource} &nbsp;|&nbsp; <span>Pitcher:</span> ${d.pitcherDataSource}`;
+}
+
+init();
+</script>
+</body>
+</html>
