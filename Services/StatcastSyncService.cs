@@ -158,8 +158,13 @@ public class StatcastSyncService : BackgroundService
         foreach (var row in allRows)
         {
             // Only include rows where we have real player profiles
-            if (!batterProfiles.TryGetValue(row.BatterId,  out var batter))  continue;
-            if (!pitcherProfiles.TryGetValue(row.PitcherId, out var pitcher)) continue;
+            batterProfiles.TryGetValue(row.BatterId, out var batter);
+            pitcherProfiles.TryGetValue(row.PitcherId, out var pitcher);
+
+            float batterHrRate = batter?.HrRate ?? 0.035f;
+            float batterIso = batter != null ? batter.CareerSlg - batter.CareerAvg : 0.14f;
+            float pitcherHrPer9 = pitcher?.CareerHrPer9 ?? 1.0f;
+            float pitcherEra = pitcher?.CareerEra ?? 4.00f;
 
             // Skip rows with missing Statcast measurements
 
