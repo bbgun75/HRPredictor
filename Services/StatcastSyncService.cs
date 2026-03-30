@@ -162,7 +162,6 @@ public class StatcastSyncService : BackgroundService
             if (!pitcherProfiles.TryGetValue(row.PitcherId, out var pitcher)) continue;
 
             // Skip rows with missing Statcast measurements
-            if (row.ExitVelo <= 0 || row.LaunchAngle == 0) continue;
 
             var count = $"{row.Balls}-{row.Strikes}";
             float countF = HrModelService.CountFactors.GetValueOrDefault(count, 1.0f);

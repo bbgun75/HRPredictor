@@ -140,13 +140,8 @@ public class HrModelService
             Label = false
         };
 
-        // Use real stats directly — verified against MLB API data
-        // Judge (370 HR / 4118 AB = 8.98%) vs Irvin (1.63 HR/9 / 38 = 4.29%) = 6.6%
-        // Judge (370 HR / 4118 AB = 8.98%) vs Cole  (1.00 HR/9 / 38 = 2.63%) = 5.8%
-        float batterHrPerPa = batter.CareerHr / (float)batter.CareerAb;
-        float pitcherHrPerPa = pitcher.CareerHrPer9 / 38f;
-        float baseProb = (batterHrPerPa + pitcherHrPerPa) / 2f;
-        float prob = Math.Clamp(baseProb * handF * countF * park.Factor, 0f, 0.25f);
+        var result = _engine.Predict(input);
+        float prob = result.Probability;
         float probPct = prob * 100f;
 
         // Key factors — only mention real data
